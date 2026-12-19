@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#00462A" />
+  <title>사탕 배합 단어장</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <strong>캔디보카</strong>
+      <span id="user-badge" class="pill">로그인 대기</span>
+    </div>
+    <div class="stats">
+      <span>XP <b id="stat-xp">0</b></span>
+      <span>연속 <b id="stat-streak">0</b></span>
+      <span>🍭F <b id="candy-F">0</b></span>
+      <span>🍬L <b id="candy-L">0</b></span>
+      <span>🫧P <b id="candy-P">0</b></span>
+    </div>
+  </header>
+
+  <section id="auth-panel" class="card">
+    <h2>학생 로그인</h2>
+    <div class="row">
+      <input id="auth-email" type="email" placeholder="학교 이메일 또는 학번계정" />
+      <input id="auth-pass" type="password" placeholder="비밀번호 (6자 이상)" />
+    </div>
+    <div class="row">
+      <input id="auth-nick" type="text" placeholder="닉네임 (최초 가입 시)" />
+      <input id="auth-grade" type="number" min="1" max="3" placeholder="학년" />
+      <input id="auth-class" type="number" min="1" max="20" placeholder="반" />
+    </div>
+    <div class="row">
+      <button id="btn-login">로그인</button>
+      <button id="btn-signup" class="secondary">회원가입</button>
+      <button id="btn-logout" class="ghost">로그아웃</button>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="home">랭킹</button>
+    <button class="tab" data-tab="quiz">퀴즈</button>
+    <button class="tab" data-tab="brew">배합소</button>
+    <button class="tab" data-tab="dex">도감(300)</button>
+  </nav>
+
+  <main class="container">
+    <!-- 1. 랭킹 -->
+    <section id="tab-home" class="panel active">
+      <div class="card">
+        <h3>개인 랭킹 (TOP 20)</h3>
+        <ol id="rank-personal"></ol>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>학급별 랭킹</h3>
+          <ul id="rank-class"></ul>
+        </div>
+        <div class="card">
+          <h3>학년별 랭킹</h3>
+          <ul id="rank-grade"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 퀴즈 -->
+    <section id="tab-quiz" class="panel">
+      <div class="card">
+        <div class="row">
+          <select id="quiz-subject">
+            <option value="ALL">전체 과목</option>
+            <option value="en">영어</option>
+            <option value="de">독일어</option>
+            <option value="hanmun">한문</option>
+          </select>
+          <button id="btn-next-q">새 문제</button>
+        </div>
+        <p id="q-meta" class="muted"></p>
+        <h2 id="q-prompt">문제를 불러오는 중...</h2>
+        <div id="q-choices" class="choices"></div>
+        <p id="q-feedback" class="feedback"></p>
+      </div>
+    </section>
+
+    <!-- 3. 사탕 배합소 -->
+    <section id="tab-brew" class="panel">
+      <div class="card">
+        <h3>사탕 3개 배합 (10개 풀 추첨)</h3>
+        <div class="row">
+          <button class="candy-pick" data-c="F">자유의 사탕 (F)</button>
+          <button class="candy-pick" data-c="L">사랑의 사탕 (L)</button>
+          <button class="candy-pick" data-c="P">평화의 사탕 (P)</button>
+          <button id="btn-clear-mix" class="ghost">초기화</button>
+        </div>
+        <p>선택된 조합: <strong id="mix-preview">[ ]</strong> → 풀 코드: <strong id="mix-pool">-</strong></p>
+        <button id="btn-brew" class="primary">배합 뽑기 실행</button>
+        <div id="brew-result" class="result-box"></div>
+      </div>
+    </section>
+
+    <!-- 4. 300 도감 -->
+    <section id="tab-dex" class="panel">
+      <div class="card">
+        <div class="row" id="dex-filters"></div>
+        <p id="dex-summary" class="muted"></p>
+        <div id="dex-grid" class="dex-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
