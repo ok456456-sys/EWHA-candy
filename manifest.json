@@ -1,6 +1,6 @@
 {
-  "name": "사탕 배합 단어장",
-  "short_name": "캔디보카",
+  "name": "이화 도감수집 사전",
+  "short_name": "이화사전",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
