@@ -1,0 +1,35 @@
+:root {
+  --primary: #00462A;
+  --primary-soft: #E8F2ED;
+  --bg: #F4F6F5;
+  --card: #FFFFFF;
+  --text: #16201B;
+  --muted: #5C6B63;
+  --border: #DCE4E0;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+.topbar { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 12px 16px; background: var(--primary); color: #fff; }
+.stats { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; }
+.pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.18); margin-left: 6px; }
+.container { max-width: 920px; margin: 0 auto; padding: 14px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+input, select, button { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; }
+button { background: var(--primary); color: #fff; border: none; cursor: pointer; }
+button.secondary { background: #2D6A4F; }
+button.ghost { background: var(--primary-soft); color: var(--primary); }
+.tabs { display: flex; gap: 6px; padding: 8px 14px 0; max-width: 920px; margin: 0 auto; }
+.tab { flex: 1; background: #DCE4E0; color: var(--text); }
+.tab.active { background: var(--primary); color: #fff; }
+.panel { display: none; }
+.panel.active { display: block; }
+.choices { display: grid; gap: 8px; margin-top: 12px; }
+.choice-btn { text-align: left; background: var(--primary-soft); color: var(--text); border: 1px solid var(--border); }
+.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.badge-card { border: 1px solid var(--border); border-radius: 10px; padding: 8px; text-align: center; background: #fff; }
+.badge-card.locked img { filter: grayscale(1) brightness(0.25); opacity: 0.55; }
+.badge-card img { width: 68px; height: 68px; object-fit: contain; }
+.muted { color: var(--muted); font-size: 13px; }
+.result-box { margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--primary-soft); }
