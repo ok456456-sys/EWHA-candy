@@ -1,0 +1,5 @@
+subject,item_id,prompt,answer,distractors,tier
+en,en_001,ambiguous,모호한,"명백한|신중한|일시적인|충분한",1
+en,en_002,reluctant,마지못해 하는,"열광적인|단호한|관대한|냉담한",2
+de,de_001,begegnen,마주치다/만나다,"거절하다|떠나다|기억하다|설명하다",1
+hanmun,hm_001,溫故知新,옛것을 익히고 새것을 앎,"결초보은|사면초가|동고동락|청출어람",2
