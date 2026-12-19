@@ -1,1 +1,93 @@
+[
+  {
+    "id": "FFF_SSR_01",
+    "pool": "FFF",
+    "rarity": "SSR",
+    "prob": 10,
+    "name": "자유의 파수꾼",
+    "desc": "손그림 업로드 후 수정",
+    "image": "assets/badges/FFF_SSR_01.png"
+  },
+  {
+    "id": "LLL_SSR_01",
+    "pool": "LLL",
+    "rarity": "SSR",
+    "prob": 10,
+    "name": "사랑의 수호자",
+    "desc": "손그림 업로드 후 수정",
+    "image": "assets/badges/LLL_SSR_01.png"
+  },
+  {
+    "id": "PPP_SSR_01",
+    "pool": "PPP",
+    "rarity": "SSR",
+    "prob": 10,
+    "name": "평화의 등불",
+    "desc": "손그림 업로드 후 수정",
+    "image": "assets/badges/PPP_SSR_01.png"
+  },
+  {
+    "id": "FFL_SSR_01",
+    "pool": "FFL",
+    "rarity": "SSR",
+    "prob": 10,
+    "name": "자유와 온기",
+    "desc": "손그림 업로드 후 수정",
+    "image": "assets/badges/FFL_SSR_01.png"
+  },
+  {
+    "id": "FFP_SSR_01",
+    "pool": "FFP",
+    "rarity": "SSR",
+    "prob": 10,
+    "name": "자유와 정적",
+    "desc": "손그림 업로드 후 수정",
+    "image": "assets/badges/FFP_SSR_01.png"
+  },
+  {
+    "id": "FLL_SSR_01",
+    "pool": "FLL",
+    "rarity": "SSR",
+    "prob": 10,
+    "name": "다정한 해방",
+    "desc": "손그림 업로드 후 수정",
+    "image": "assets/badges/FLL_SSR_01.png"
+  },
+  {
+    "id": "LLP_SSR_01",
+    "pool": "LLP",
+    "rarity": "SSR",
+    "prob": 10,
+    "name": "포근한 안식",
+    "desc": "손그림 업로드 후 수정",
+    "image": "assets/badges/LLP_SSR_01.png"
+  },
+  {
+    "id": "FPP_SSR_01",
+    "pool": "FPP",
+    "rarity": "SSR",
+    "prob": 10,
+    "name": "고요한 도약",
+    "desc": "손그림 업로드 후 수정",
+    "image": "assets/badges/FPP_SSR_01.png"
+  },
+  {
+    "id": "LPP_SSR_01",
+    "pool": "LPP",
+    "rarity": "SSR",
+    "prob": 10,
+    "name": "화합의 꽃",
+    "desc": "손그림 업로드 후 수정",
+    "image": "assets/badges/LPP_SSR_01.png"
+  },
+  {
+    "id": "FLP_SSR_01",
+    "pool": "FLP",
+    "rarity": "SSR",
+    "prob": 10,
+    "name": "삼위일체 엠블럼",
+    "desc": "손그림 업로드 후 수정",
+    "image": "assets/badges/FLP_SSR_01.png"
+  }
+]
 
