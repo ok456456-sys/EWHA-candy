@@ -1,37 +1,29 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {
-  getAuth, setPersistence, browserLocalPersistence,
-  GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
-} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {
-  getFirestore, doc, getDoc, setDoc, runTransaction, serverTimestamp
-} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-
-// TODO: 본인 Firebase 값으로 교체
-const firebaseConfig = {
-  apiKey: 'YOUR_API_KEY',
-  authDomain: 'YOUR_PROJECT.firebaseapp.com',
-  projectId: 'YOUR_PROJECT_ID',
-  storageBucket: 'YOUR_PROJECT.appspot.com',
-  messagingSenderId: 'YOUR_SENDER_ID',
-  appId: 'YOUR_APP_ID'
-};
-
-const ALLOWED_DOMAIN = '@ewha.hs.kr';
+const STORAGE_KEY = 'candy_vocab_local_v1';
 const ORDER = { F: 0, L: 1, P: 2 };
 const POOLS = ['ALL', 'FFF', 'LLL', 'PPP', 'FFL', 'FFP', 'FLL', 'LLP', 'FPP', 'LPP', 'FLP'];
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-await setPersistence(auth, browserLocalPersistence);
+const DEFAULT_PROFILE = {
+  nickname: '초록여우',
+  grade: 2,
+  classNo: 1,
+  totalXp: 0,
+  streak: 0,
+  bestStreak: 0,
+  candies: { F: 6, L: 6, P: 6 },
+  badges: {}
+};
 
-const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ hd: 'ewha.hs.kr', prompt: 'select_account' });
+const SAMPLE_RANKINGS = {
+  personalTop: [
+    { nickname: '달빛사과', grade: 2, classNo: 3, xp: 420 },
+    { nickname: '한문러버', grade: 2, classNo: 1, xp: 360 },
+    { nickname: '독일어노트', grade: 1, classNo: 5, xp: 310 }
+  ],
+  classBoard: { '2-1': 840, '2-3': 790, '1-5': 620 },
+  gradeBoard: { 2: 1630, 1: 1120, 3: 940 }
+};
 
-let currentUser = null;
-let profile = null;
-let rankingsData = { personalTop: [], classBoard: {}, gradeBoard: {} };
+let profile = loadProfile();
 let words = [];
 let badges = [];
 let currentQ = null;
@@ -39,10 +31,23 @@ let activeSubject = 'ALL';
 let activeRankTab = 'personal';
 let mixSelection = [];
 let activeDexPool = 'ALL';
-let switchingAccount = false;
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+function loadProfile() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULT_PROFILE);
+    return { ...structuredClone(DEFAULT_PROFILE), ...JSON.parse(raw) };
+  } catch {
+    return structuredClone(DEFAULT_PROFILE);
+  }
+}
+
+function saveProfile() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
 }
 
 function parseCsv(text) {
@@ -74,6 +79,8 @@ async function loadStaticData() {
   ]);
   words = parseCsv(await csvRes.text());
   badges = await badgeRes.json();
+  renderTopbar();
+  renderRankList();
   renderDexFilters();
   nextQuestion();
   renderDex();
@@ -96,28 +103,9 @@ function pickBadgeFromPool(poolKey) {
   return bucket[Math.floor(Math.random() * bucket.length)];
 }
 
-function setScreens({ loggedIn, hasNickname }) {
-  const loginScreen = document.getElementById('login-screen');
-  const appScreen = document.getElementById('app-screen');
-  const nickModal = document.getElementById('nick-modal');
-
-  if (!loggedIn) {
-    loginScreen.classList.remove('hidden');
-    appScreen.classList.add('hidden');
-    nickModal.classList.add('hidden');
-    return;
-  }
-  loginScreen.classList.add('hidden');
-  appScreen.classList.remove('hidden');
-  if (!hasNickname) {
-    nickModal.classList.remove('hidden');
-  }
-}
-
 function renderTopbar() {
-  if (!profile) return;
   document.getElementById('user-badge').textContent =
-    `${profile.nickname || '미설정'} (${profile.grade || '-'}-${profile.classNo || '-'})`;
+    `${profile.nickname} (${profile.grade}-${profile.classNo})`;
   document.getElementById('stat-xp').textContent = profile.totalXp ?? 0;
   document.getElementById('stat-streak').textContent = profile.streak ?? 0;
   document.getElementById('candy-F').textContent = profile.candies?.F ?? 0;
@@ -125,29 +113,29 @@ function renderTopbar() {
   document.getElementById('candy-P').textContent = profile.candies?.P ?? 0;
 }
 
-async function loadRankings() {
-  const snap = await getDoc(doc(db, 'rankings', 'current'));
-  rankingsData = snap.exists()
-    ? snap.data()
-    : { personalTop: [], classBoard: {}, gradeBoard: {} };
-  renderRankList();
-}
-
 function renderRankList() {
   const el = document.getElementById('rank-list');
   if (activeRankTab === 'personal') {
-    const list = rankingsData.personalTop || [];
-    el.innerHTML = list.length
-      ? list.slice(0, 10).map((r) => `<li><b>${r.nickname}</b> (${r.grade}-${r.classNo}) · ${r.xp} XP</li>`).join('')
-      : '<li class="muted">집계 데이터 없음</li>';
+    const merged = [
+      ...SAMPLE_RANKINGS.personalTop,
+      {
+        nickname: `${profile.nickname} (나)`,
+        grade: profile.grade,
+        classNo: profile.classNo,
+        xp: profile.totalXp
+      }
+    ].sort((a, b) => b.xp - a.xp);
+    el.innerHTML = merged
+      .slice(0, 10)
+      .map((r) => `<li><b>${r.nickname}</b> (${r.grade}-${r.classNo}) · ${r.xp} XP</li>`)
+      .join('');
     return;
   }
-  const board = activeRankTab === 'class' ? (rankingsData.classBoard || {}) : (rankingsData.gradeBoard || {});
+
+  const board = activeRankTab === 'class' ? SAMPLE_RANKINGS.classBoard : SAMPLE_RANKINGS.gradeBoard;
   const suffix = activeRankTab === 'class' ? '반' : '학년';
   const rows = Object.entries(board).sort((a, b) => b[1] - a[1]);
-  el.innerHTML = rows.length
-    ? rows.map(([k, v]) => `<li><b>${k}${suffix}</b> · ${v} XP</li>`).join('')
-    : '<li class="muted">집계 데이터 없음</li>';
+  el.innerHTML = rows.map(([k, v]) => `<li><b>${k}${suffix}</b> · ${v} XP</li>`).join('');
 }
 
 function nextQuestion() {
@@ -172,75 +160,49 @@ function nextQuestion() {
   });
 }
 
-async function handleAnswer(isCorrect) {
+function handleAnswer(isCorrect) {
   const fb = document.getElementById('q-feedback');
-  if (!currentUser) return;
-  const ref = doc(db, 'users', currentUser.uid);
-
   if (isCorrect) {
     const rewardCandy = ['F', 'L', 'P'][Math.floor(Math.random() * 3)];
-    await runTransaction(db, async (tx) => {
-      const snap = await tx.get(ref);
-      const d = snap.data() || {};
-      const nextStreak = (d.streak || 0) + 1;
-      const gainXp = 10 + Math.min(nextStreak * 2, 20);
-      tx.set(ref, {
-        totalXp: (d.totalXp || 0) + gainXp,
-        streak: nextStreak,
-        bestStreak: Math.max(d.bestStreak || 0, nextStreak),
-        candies: {
-          F: d.candies?.F ?? 0,
-          L: d.candies?.L ?? 0,
-          P: d.candies?.P ?? 0,
-          [rewardCandy]: (d.candies?.[rewardCandy] || 0) + 1
-        }
-      }, { merge: true });
-    });
-    fb.textContent = `정답! ${rewardCandy} 사탕 +1`;
+    profile.streak = (profile.streak || 0) + 1;
+    profile.bestStreak = Math.max(profile.bestStreak || 0, profile.streak);
+    const gainXp = 10 + Math.min(profile.streak * 2, 20);
+    profile.totalXp = (profile.totalXp || 0) + gainXp;
+    profile.candies[rewardCandy] = (profile.candies[rewardCandy] || 0) + 1;
+    fb.textContent = `정답! +${gainXp} XP · ${rewardCandy} 사탕 +1`;
   } else {
-    await setDoc(ref, { streak: 0 }, { merge: true });
+    profile.streak = 0;
     fb.textContent = `오답! 정답: ${currentQ.item.answer}`;
   }
-
-  const fresh = await getDoc(ref);
-  profile = fresh.data();
+  saveProfile();
   renderTopbar();
+  renderRankList();
 }
 
-async function brewCandies() {
+function brewCandies() {
   const resBox = document.getElementById('brew-result');
   if (mixSelection.length !== 3) {
     resBox.textContent = '사탕 3개를 선택하세요.';
     return;
   }
+  for (const c of mixSelection) {
+    if ((profile.candies[c] || 0) < 1) {
+      resBox.textContent = '사탕이 부족합니다.';
+      return;
+    }
+  }
+
   const poolKey = makePoolKey(mixSelection);
   const picked = pickBadgeFromPool(poolKey);
-  const ref = doc(db, 'users', currentUser.uid);
+  for (const c of mixSelection) profile.candies[c] -= 1;
+  profile.badges[picked.id] = (profile.badges[picked.id] || 0) + 1;
 
-  try {
-    await runTransaction(db, async (tx) => {
-      const snap = await tx.get(ref);
-      const d = snap.data() || {};
-      const candies = { F: d.candies?.F ?? 0, L: d.candies?.L ?? 0, P: d.candies?.P ?? 0 };
-      for (const c of mixSelection) {
-        if (candies[c] < 1) throw new Error('사탕이 부족합니다.');
-        candies[c] -= 1;
-      }
-      const nextBadges = { ...(d.badges || {}) };
-      nextBadges[picked.id] = (nextBadges[picked.id] || 0) + 1;
-      tx.update(ref, { candies, badges: nextBadges });
-    });
-
-    const fresh = await getDoc(ref);
-    profile = fresh.data();
-    renderTopbar();
-    renderDex();
-    mixSelection = [];
-    updateMixPreview();
-    resBox.innerHTML = `<b>[${poolKey} · ${picked.rarity}] ${picked.name}</b> 획득!`;
-  } catch (err) {
-    resBox.textContent = err.message;
-  }
+  saveProfile();
+  renderTopbar();
+  renderDex();
+  mixSelection = [];
+  updateMixPreview();
+  resBox.innerHTML = `<b>[${poolKey} · ${picked.rarity}] ${picked.name}</b> 획득!`;
 }
 
 function updateMixPreview() {
@@ -261,7 +223,7 @@ function renderDexFilters() {
 }
 
 function renderDex() {
-  const owned = profile?.badges || {};
+  const owned = profile.badges || {};
   const list = activeDexPool === 'ALL' ? badges : badges.filter((b) => b.pool === activeDexPool);
   const ownedCount = badges.filter((b) => (owned[b.id] || 0) > 0).length;
   document.getElementById('dex-summary').textContent = `수집: ${ownedCount} / ${badges.length}`;
@@ -278,77 +240,6 @@ function renderDex() {
   }).join('');
 }
 
-// 로그인 & 계정 전환
-document.getElementById('btn-google-login').onclick = async () => {
-  const errEl = document.getElementById('login-error');
-  errEl.textContent = '';
-  try {
-    const cred = await signInWithPopup(auth, googleProvider);
-    const email = (cred.user.email || '').toLowerCase();
-    if (!email.endsWith(ALLOWED_DOMAIN)) {
-      await signOut(auth);
-      errEl.textContent = '학교 구글계정(@ewha.hs.kr)으로만 로그인할 수 있습니다.';
-    }
-  } catch (e) {
-    errEl.textContent = e.message || '로그인에 실패했습니다.';
-  }
-};
-
-document.getElementById('btn-switch-account').onclick = async () => {
-  switchingAccount = true;
-  await signOut(auth);
-  googleProvider.setCustomParameters({ hd: 'ewha.hs.kr', prompt: 'select_account' });
-  await signInWithPopup(auth, googleProvider).catch(() => {});
-  switchingAccount = false;
-};
-
-// 닉네임 저장 (공개 users + 관리자 전용 admin_audit 동기화)
-document.getElementById('btn-open-nick').onclick = () => {
-  document.getElementById('nick-input').value = profile?.nickname || '';
-  document.getElementById('nick-grade').value = profile?.grade || '';
-  document.getElementById('nick-class').value = profile?.classNo || '';
-  document.getElementById('nick-modal').classList.remove('hidden');
-};
-
-document.getElementById('btn-cancel-nick').onclick = () => {
-  if (profile?.nickname) document.getElementById('nick-modal').classList.add('hidden');
-};
-
-document.getElementById('btn-save-nick').onclick = async () => {
-  if (!currentUser) return;
-  const nickname = document.getElementById('nick-input').value.trim().slice(0, 16);
-  const grade = Number(document.getElementById('nick-grade').value || 1);
-  const classNo = Number(document.getElementById('nick-class').value || 1);
-  if (!nickname) return;
-
-  const userRef = doc(db, 'users', currentUser.uid);
-  const existing = (await getDoc(userRef)).data() || {};
-  const nextProfile = {
-    nickname,
-    grade,
-    classNo,
-    totalXp: existing.totalXp ?? 0,
-    streak: existing.streak ?? 0,
-    bestStreak: existing.bestStreak ?? 0,
-    candies: existing.candies ?? { F: 3, L: 3, P: 3 },
-    badges: existing.badges ?? {},
-    updatedAt: serverTimestamp()
-  };
-  await setDoc(userRef, nextProfile, { merge: true });
-  await setDoc(doc(db, 'admin_audit', currentUser.uid), {
-    email: currentUser.email,
-    nickname,
-    grade,
-    classNo,
-    updatedAt: serverTimestamp()
-  }, { merge: true });
-
-  profile = (await getDoc(userRef)).data();
-  document.getElementById('nick-modal').classList.add('hidden');
-  renderTopbar();
-};
-
-// 과목 스크롤박스 / 랭킹 탭 / 보조 탭
 document.querySelectorAll('.chip').forEach((btn) => {
   btn.onclick = () => {
     document.querySelectorAll('.chip').forEach((b) => b.classList.remove('active'));
@@ -386,30 +277,5 @@ document.querySelectorAll('.candy-pick').forEach((btn) => {
 });
 document.getElementById('btn-clear-mix').onclick = () => { mixSelection = []; updateMixPreview(); };
 document.getElementById('btn-brew').onclick = brewCandies;
-
-onAuthStateChanged(auth, async (user) => {
-  if (switchingAccount) return;
-  if (!user) {
-    currentUser = null;
-    profile = null;
-    setScreens({ loggedIn: false, hasNickname: false });
-    return;
-  }
-  const email = (user.email || '').toLowerCase();
-  if (!email.endsWith(ALLOWED_DOMAIN)) {
-    await signOut(auth);
-    document.getElementById('login-error').textContent = '학교 구글계정(@ewha.hs.kr)으로만 접속할 수 있습니다.';
-    setScreens({ loggedIn: false, hasNickname: false });
-    return;
-  }
-
-  currentUser = user;
-  const snap = await getDoc(doc(db, 'users', user.uid));
-  profile = snap.exists() ? snap.data() : null;
-  setScreens({ loggedIn: true, hasNickname: Boolean(profile?.nickname) });
-  renderTopbar();
-  renderDex();
-  loadRankings().catch(() => {});
-});
 
 await loadStaticData();
