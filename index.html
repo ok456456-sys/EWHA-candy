@@ -9,108 +9,114 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div>
-      <strong>캔디보카</strong>
-      <span id="user-badge" class="pill">로그인 대기</span>
-    </div>
-    <div class="stats">
-      <span>XP <b id="stat-xp">0</b></span>
-      <span>연속 <b id="stat-streak">0</b></span>
-      <span>🍭F <b id="candy-F">0</b></span>
-      <span>🍬L <b id="candy-L">0</b></span>
-      <span>🫧P <b id="candy-P">0</b></span>
-    </div>
-  </header>
-
-  <section id="auth-panel" class="card">
-    <h2>학생 로그인</h2>
-    <div class="row">
-      <input id="auth-email" type="email" placeholder="학교 이메일 또는 학번계정" />
-      <input id="auth-pass" type="password" placeholder="비밀번호 (6자 이상)" />
-    </div>
-    <div class="row">
-      <input id="auth-nick" type="text" placeholder="닉네임 (최초 가입 시)" />
-      <input id="auth-grade" type="number" min="1" max="3" placeholder="학년" />
-      <input id="auth-class" type="number" min="1" max="20" placeholder="반" />
-    </div>
-    <div class="row">
-      <button id="btn-login">로그인</button>
-      <button id="btn-signup" class="secondary">회원가입</button>
-      <button id="btn-logout" class="ghost">로그아웃</button>
+  <!-- 로그인 화면 (자동 진입 조건 충족 시 숨김) -->
+  <section id="login-screen" class="login-wrap">
+    <div class="card login-card">
+      <h1>캔디보카</h1>
+      <p class="muted">학교 구글계정(<code>@ewha.hs.kr</code>)으로만 접속할 수 있습니다.</p>
+      <button id="btn-google-login" class="primary full">Google 계정으로 로그인</button>
+      <p id="login-error" class="error-text"></p>
     </div>
   </section>
 
-  <nav class="tabs">
-    <button class="tab active" data-tab="home">랭킹</button>
-    <button class="tab" data-tab="quiz">퀴즈</button>
-    <button class="tab" data-tab="brew">배합소</button>
-    <button class="tab" data-tab="dex">도감(300)</button>
-  </nav>
-
-  <main class="container">
-    <!-- 1. 랭킹 -->
-    <section id="tab-home" class="panel active">
-      <div class="card">
-        <h3>개인 랭킹 (TOP 20)</h3>
-        <ol id="rank-personal"></ol>
+  <!-- 닉네임 온보딩/변경 모달 -->
+  <div id="nick-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="card modal-card">
+      <h3>랭킹 닉네임 설정</h3>
+      <p class="muted">랭킹에는 닉네임만 표시되며, 원래 학교 계정은 관리자 전용 기록에만 저장됩니다.</p>
+      <input id="nick-input" type="text" maxlength="16" placeholder="닉네임 입력 (최대 16자)" />
+      <div class="row">
+        <input id="nick-grade" type="number" min="1" max="3" placeholder="학년" />
+        <input id="nick-class" type="number" min="1" max="20" placeholder="반" />
       </div>
-      <div class="grid-2">
-        <div class="card">
-          <h3>학급별 랭킹</h3>
-          <ul id="rank-class"></ul>
-        </div>
-        <div class="card">
-          <h3>학년별 랭킹</h3>
-          <ul id="rank-grade"></ul>
-        </div>
+      <div class="row">
+        <button id="btn-save-nick" class="primary">저장</button>
+        <button id="btn-cancel-nick" class="ghost">취소</button>
       </div>
-    </section>
+    </div>
+  </div>
 
-    <!-- 2. 퀴즈 -->
-    <section id="tab-quiz" class="panel">
-      <div class="card">
-        <div class="row">
-          <select id="quiz-subject">
-            <option value="ALL">전체 과목</option>
-            <option value="en">영어</option>
-            <option value="de">독일어</option>
-            <option value="hanmun">한문</option>
-          </select>
-          <button id="btn-next-q">새 문제</button>
+  <!-- 메인 게임 화면 -->
+  <div id="app-screen" class="hidden">
+    <header class="topbar">
+      <div class="brand-row">
+        <strong>캔디보카</strong>
+        <span id="user-badge" class="pill">-</span>
+      </div>
+      <div class="stats">
+        <span>XP <b id="stat-xp">0</b></span>
+        <span>연속 <b id="stat-streak">0</b></span>
+        <span>F <b id="candy-F">0</b></span>
+        <span>L <b id="candy-L">0</b></span>
+        <span>P <b id="candy-P">0</b></span>
+      </div>
+      <div class="account-actions">
+        <button id="btn-open-nick" class="mini-btn">닉네임 변경</button>
+        <button id="btn-switch-account" class="mini-btn">계정 변경</button>
+      </div>
+    </header>
+
+    <!-- 1. 최상단 과목 스크롤박스 -->
+    <div id="subject-scroll" class="subject-scroll" role="tablist" aria-label="과목 선택">
+      <button class="chip active" data-subject="ALL">전체</button>
+      <button class="chip" data-subject="en">영어</button>
+      <button class="chip" data-subject="de">독일어</button>
+      <button class="chip" data-subject="hanmun">한문</button>
+    </div>
+
+    <main class="container">
+      <!-- 2. 중앙 상단 고정 문제 스크린 + 바로 아래 직결 선지 -->
+      <section class="sticky-quiz">
+        <div class="card question-card">
+          <div class="q-top">
+            <span id="q-meta" class="muted">-</span>
+            <button id="btn-next-q" class="ghost sm">다음 문제</button>
+          </div>
+          <h2 id="q-prompt">문제를 불러오는 중...</h2>
+          <p id="q-feedback" class="feedback"></p>
         </div>
-        <p id="q-meta" class="muted"></p>
-        <h2 id="q-prompt">문제를 불러오는 중...</h2>
         <div id="q-choices" class="choices"></div>
-        <p id="q-feedback" class="feedback"></p>
-      </div>
-    </section>
+      </section>
 
-    <!-- 3. 사탕 배합소 -->
-    <section id="tab-brew" class="panel">
-      <div class="card">
+      <!-- 3. 빠른 랭킹 탭 (개인 / 학급 / 학년) -->
+      <section class="card quick-rank">
+        <div class="rank-head">
+          <strong>랭킹</strong>
+          <div class="rank-tabs">
+            <button class="r-tab active" data-rank="personal">개인</button>
+            <button class="r-tab" data-rank="class">학급</button>
+            <button class="r-tab" data-rank="grade">학년</button>
+          </div>
+        </div>
+        <ol id="rank-list" class="rank-list"></ol>
+      </section>
+
+      <!-- 보조 기능 탭 (배합소 / 도감) -->
+      <nav class="sub-tabs">
+        <button class="sub-tab active" data-subtab="brew">사탕 배합소</button>
+        <button class="sub-tab" data-subtab="dex">도감(300)</button>
+      </nav>
+
+      <section id="subtab-brew" class="card sub-panel active">
         <h3>사탕 3개 배합 (10개 풀 추첨)</h3>
         <div class="row">
-          <button class="candy-pick" data-c="F">자유의 사탕 (F)</button>
-          <button class="candy-pick" data-c="L">사랑의 사탕 (L)</button>
-          <button class="candy-pick" data-c="P">평화의 사탕 (P)</button>
+          <button class="candy-pick" data-c="F">자유 (F)</button>
+          <button class="candy-pick" data-c="L">사랑 (L)</button>
+          <button class="candy-pick" data-c="P">평화 (P)</button>
           <button id="btn-clear-mix" class="ghost">초기화</button>
         </div>
-        <p>선택된 조합: <strong id="mix-preview">[ ]</strong> → 풀 코드: <strong id="mix-pool">-</strong></p>
+        <p>조합: <strong id="mix-preview">[ ]</strong> → 풀: <strong id="mix-pool">-</strong></p>
         <button id="btn-brew" class="primary">배합 뽑기 실행</button>
         <div id="brew-result" class="result-box"></div>
-      </div>
-    </section>
+      </section>
 
-    <!-- 4. 300 도감 -->
-    <section id="tab-dex" class="panel">
-      <div class="card">
-        <div class="row" id="dex-filters"></div>
+      <section id="subtab-dex" class="card sub-panel">
+        <div class="row wrap" id="dex-filters"></div>
         <p id="dex-summary" class="muted"></p>
         <div id="dex-grid" class="dex-grid"></div>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
 
   <script type="module" src="app.js"></script>
 </body>
